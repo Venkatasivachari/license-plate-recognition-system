@@ -1,0 +1,9 @@
+opencv-python
+ultralytics
+lap>=0.5.12
+easyocr
+numpy
+pandas
+Pillow
+pyserial
+python-dotenv

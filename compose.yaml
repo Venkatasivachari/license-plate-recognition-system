@@ -1,0 +1,85 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    env_file:
+      - ./backend/.env
+    environment:
+      NODE_ENV: production
+      PORT: "4000"
+      LPRS_AI_URL: http://ai:5001
+      CORS_ORIGINS: ${NEXPLATE_PUBLIC_ORIGIN:-http://localhost:8080}
+    expose:
+      - "4000"
+    volumes:
+      - evidence:/app/output/evidence
+    restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:4000/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  ai:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile.ai
+    env_file:
+      - ./deploy/.env.ai
+    environment:
+      LPRS_AI_HOST: 0.0.0.0
+      LPRS_AI_PORT: "5001"
+      LPRS_BACKEND_URL: http://backend:4000/api/events
+      LPRS_AI_ALLOWED_ORIGINS: ${NEXPLATE_PUBLIC_ORIGIN:-http://localhost:8080}
+    expose:
+      - "5001"
+    volumes:
+      - ./runs:/app/runs:ro
+      - ai_ocr_cache:/root/.EasyOCR
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5001/health', timeout=5)"
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 5m
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: ${NEXPLATE_PUBLIC_ORIGIN:-http://localhost:8080}
+        VITE_AI_URL: ${NEXPLATE_PUBLIC_ORIGIN:-http://localhost:8080}/ai
+        VITE_DEMO_MODE: "false"
+        VITE_ENABLE_AI: "true"
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+      ai:
+        condition: service_healthy
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  evidence:
+  ai_ocr_cache:

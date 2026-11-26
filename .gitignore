@@ -1,0 +1,52 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.venv/
+venv/
+
+# IDE
+.vscode/
+.idea/
+
+# Dependencies and build output
+node_modules/
+dist/
+
+# Local deployment secrets
+deploy/.env.ai
+
+# Local datasets and generated reports may contain personal vehicle data.
+/data/
+/artifacts/
+
+# Local assistant tooling is not part of the application source.
+/.agents/
+/.claude/
+/skills-lock.json
+
+# Environment
+.env
+.env.*
+!.env.example
+!deploy/.env.ai.example
+
+# Runtime output and caches
+runs/
+output/
+logs/
+.pytest_cache/
+*.log
+
+# Data and models (optional)
+models/*.pt
+models/*.weights
+frontend/yolo11n.pt
+output/detected/*.png
+output/detected/*.jpg
+output/results/*.csv
+
+# OS
+.DS_Store
+Thumbs.db
